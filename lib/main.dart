@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,8 +12,17 @@ import 'services/supabase_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Use default config - .env loading disabled for web compatibility
-  AppConfig.init({});
+  // Caricamento .env con fallback
+  Map<String, String> env = {};
+  try {
+    await dotenv.load(fileName: ".env");
+    env = dotenv.env;
+  } catch (e) {
+    debugPrint("Info: .env file not found, using defaults and dart-define");
+  }
+
+  // Inizializzazione configurazione
+  AppConfig.init(env);
 
   // 🔹 SharedPreferences (ok sync iniziale)
   final prefs = await SharedPreferences.getInstance();

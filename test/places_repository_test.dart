@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wayra/core/config/app_config.dart';
 import 'package:wayra/features/places/data/datasources/overpass_remote_datasource.dart';
 import 'package:wayra/features/places/data/repositories/places_repository_impl.dart';
 import 'package:wayra/features/places/domain/models/place.dart';
@@ -7,6 +8,10 @@ import 'package:wayra/core/network/dio_client.dart';
 import 'package:wayra/services/cache_store.dart';
 
 void main() {
+  setUpAll(() {
+    AppConfig.init({});
+  });
+
   group('PlacesRepositoryImpl cache', () {
     test('returns cached data when remote fails', () async {
       final cache = _MemoryCache();
