@@ -22,6 +22,7 @@ class MapState {
     this.viewport,
     this.mapStyle = MapStyle.light,
     this.locationFailure,
+    this.isNavigating = false,
   });
 
   final List<Place> places;
@@ -49,6 +50,7 @@ class MapState {
     MapStyle? mapStyle,
     Failure? locationFailure,
     bool clearLocationFailure = false,
+    bool? isNavigating,
   }) {
     return MapState(
       places: places ?? this.places,
@@ -61,6 +63,7 @@ class MapState {
       viewport: viewport ?? this.viewport,
       mapStyle: mapStyle ?? this.mapStyle,
       locationFailure: clearLocationFailure ? null : (locationFailure ?? this.locationFailure),
+      isNavigating: isNavigating ?? this.isNavigating,
     );
   }
 }
@@ -142,6 +145,10 @@ class MapNotifier extends StateNotifier<MapState> {
     state = state.copyWith(
       mapStyle: state.mapStyle == MapStyle.light ? MapStyle.dark : MapStyle.light,
     );
+  }
+
+  void setNavigating(bool value) {
+    state = state.copyWith(isNavigating: value);
   }
 
   Future<void> goToMyLocation() async {

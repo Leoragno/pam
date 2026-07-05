@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/glass_container.dart';
+import '../../../../theme/app_colors.dart';
 import '../../../places/domain/models/place.dart';
 import '../../../places/presentation/widgets/place_detail_sheet.dart';
 
@@ -30,35 +31,47 @@ class MapBottomSheet extends StatelessWidget {
       builder: (context, scrollController) {
         return GlassContainer(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-          opacity: 0.85,
-          blur: 20,
-          child: ListView(
-            controller: scrollController,
-            padding: EdgeInsets.zero,
+          padding: EdgeInsets.zero,
+          child: Column(
             children: [
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.only(top: 12, bottom: 8),
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+              _SheetHandle(),
+              Expanded(
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.only(bottom: 32),
+                  children: [
+                    if (selectedPlace != null)
+                      PlaceDetailSheet(
+                        place: selectedPlace!,
+                        onClose: onClose,
+                        isExpanded: true,
+                      )
+                    else
+                      _SuggestionsContent(onSuggestionTap: onSuggestionTap),
+                  ],
                 ),
               ),
-              if (selectedPlace != null)
-                PlaceDetailSheet(
-                  place: selectedPlace!,
-                  onClose: onClose,
-                  isExpanded: true,
-                )
-              else
-                _SuggestionsContent(onSuggestionTap: onSuggestionTap),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _SheetHandle extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.only(top: 12, bottom: 8),
+        width: 40,
+        height: 4,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.2),
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
     );
   }
 }
@@ -70,57 +83,92 @@ class _SuggestionsContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final suggestions = [
-      AppStrings.exploreNearby,
-      AppStrings.popularRestaurants,
-      AppStrings.availableParking,
+      {'title': AppStrings.exploreNearby, 'icon': Icons.explore_rounded, 'color': AppColors.primary},
+      {'title': AppStrings.popularRestaurants, 'icon': Icons.restaurant_rounded, 'color': AppColors.error},
+      {'title': AppStrings.availableParking, 'icon': Icons.local_parking_rounded, 'color': AppColors.primary},
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              'Esplora',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.primary, AppColors.accent],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-            ),
-          ),
-          ...suggestions.map(
-            (s) => Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              color: Colors.transparent,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
+                child: const Icon(Icons.explore_rounded, color: Colors.white, size: 18),
               ),
-              child: ListTile(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                leading: GlassContainer(
-                  padding: const EdgeInsets.all(8),
-                  borderRadius: BorderRadius.circular(12),
-                  opacity: 0.2,
-                  child: Icon(
-                    s.contains('Ristoranti')
-                        ? Icons.restaurant_rounded
-                        : s.contains('Parcheggi')
-                            ? Icons.local_parking_rounded
-                            : Icons.explore_rounded,
-                    color: Theme.of(context).colorScheme.primary,
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Esplora',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                  Text(
+                    'Scopri luoghi intorno a te',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondaryDark,
+                        ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          ...suggestions.map(
+            (s) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: InkWell(
+                onTap: () => onSuggestionTap(s['title'] as String),
+                borderRadius: BorderRadius.circular(16),
+                child: GlassContainer(
+                  padding: const EdgeInsets.all(12),
+                  borderRadius: BorderRadius.circular(16),
+                  opacity: 0.1,
+                  borderOpacity: 0.05,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: (s['color'] as Color).withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(s['icon'] as IconData, color: s['color'] as Color, size: 22),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text(
+                          s['title'] as String,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondaryDark, size: 20),
+                    ],
                   ),
                 ),
-                title: Text(
-                  s,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => onSuggestionTap(s),
               ),
             ),
           ),

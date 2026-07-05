@@ -8,6 +8,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/state_widgets.dart';
+import '../../../../theme/app_colors.dart';
 import '../../../places/domain/models/place_category.dart';
 import '../../domain/models/map_viewport.dart';
 import '../providers/map_provider.dart';
@@ -15,6 +16,9 @@ import '../widgets/category_chips_row.dart';
 import '../widgets/map_bottom_sheet.dart';
 import '../widgets/place_marker_widget.dart';
 import '../widgets/wayra_search_bar.dart';
+import '../widgets/user_location_marker.dart';
+import '../widgets/nav_top_bar.dart';
+import '../widgets/turn_banner.dart';
 
 class MapScreen extends ConsumerStatefulWidget {
   const MapScreen({super.key});
@@ -26,6 +30,7 @@ class MapScreen extends ConsumerStatefulWidget {
 class _MapScreenState extends ConsumerState<MapScreen> {
   final _mapController = MapController();
   final _sheetController = DraggableScrollableController();
+  bool _showTurnBanner = false;
 
   @override
   void initState() {
@@ -58,10 +63,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Widget build(BuildContext context) {
     final mapState = ref.watch(mapProvider);
     final userPos = mapState.userPosition;
-
-    if (mapState.locationFailure?.type.toString().contains('permission') == true) {
-      // Show map anyway, banner handled below
-    }
+    final isNavigating = mapState.isNavigating;
 
     final markers = mapState.places.map((place) {
       return Marker(
@@ -85,6 +87,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     }).toList();
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       body: Stack(
         children: [
           FlutterMap(
@@ -112,61 +115,74 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   markers: [
                     Marker(
                       point: LatLng(userPos.latitude, userPos.longitude),
-                      width: 24,
-                      height: 24,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 3),
-                          boxShadow: const [BoxShadow(blurRadius: 8, color: Colors.black26)],
-                        ),
-                      ),
+                      width: 64,
+                      height: 64,
+                      child: UserLocationMarker(bearing: userPos.heading),
                     ),
                   ],
                 ),
-              MarkerClusterLayerWidget(
-                options: MarkerClusterLayerOptions(
-                  maxClusterRadius: 60,
-                  size: const Size(44, 44),
-                  markers: markers,
-                  builder: (context, markers) => ClusterMarkerWidget(count: markers.length),
+              if (!isNavigating)
+                MarkerClusterLayerWidget(
+                  options: MarkerClusterLayerOptions(
+                    maxClusterRadius: 60,
+                    size: const Size(44, 44),
+                    markers: markers,
+                    builder: (context, markers) => ClusterMarkerWidget(count: markers.length),
+                  ),
                 ),
-              ),
             ],
           ),
-          SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                WayraSearchBar(onTap: () => context.push('/search')),
-                const SizedBox(height: 8),
-                CategoryChipsRow(
-                  selected: mapState.categoryFilter,
-                  onSelected: ref.read(mapProvider.notifier).setCategoryFilter,
-                ),
-                if (mapState.isLoading)
-                  const LinearProgressIndicator(minHeight: 2),
-                if (mapState.error != null)
-                  MaterialBanner(
-                    content: Text(mapState.error!.message),
-                    actions: [
-                      TextButton(
-                        onPressed: _notifyViewport,
-                        child: const Text(AppStrings.retry),
+
+          // UI Elements
+          if (isNavigating)
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: NavTopBar(
+                instruction: 'Procedi dritto',
+                road: 'Via principale',
+                distance: '200',
+                icon: Icons.straight_rounded,
+              ),
+            )
+          else
+            SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  WayraSearchBar(onTap: () => context.push('/search')),
+                  const SizedBox(height: 12),
+                  CategoryChipsRow(
+                    selected: mapState.categoryFilter,
+                    onSelected: ref.read(mapProvider.notifier).setCategoryFilter,
+                  ),
+                  if (mapState.isLoading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: LinearProgressIndicator(
+                        minHeight: 3,
+                        borderRadius: BorderRadius.all(Radius.circular(10)),
                       ),
-                    ],
-                  ),
-                if (mapState.fromCache)
-                  MaterialBanner(
-                    content: const Text('Dati da cache offline'),
-                    actions: [
-                      TextButton(onPressed: () {}, child: const SizedBox.shrink()),
-                    ],
-                  ),
-              ],
+                    ),
+                ],
+              ),
             ),
-          ),
+
+          if (_showTurnBanner)
+            Positioned(
+              top: isNavigating ? 100 : 80,
+              left: 0,
+              right: 0,
+              child: TurnBanner(
+                instruction: 'Gira a destra',
+                road: 'Via Roma',
+                distance: '120',
+                icon: Icons.turn_right_rounded,
+                onClose: () => setState(() => _showTurnBanner = false),
+              ),
+            ),
+
           Positioned(
             right: 16,
             bottom: MediaQuery.of(context).size.height * 0.22,
@@ -181,30 +197,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     if (pos != null) {
                       _mapController.move(
                         LatLng(pos.latitude, pos.longitude),
-                        AppConstants.defaultZoom,
+                        16,
                       );
                     }
                   },
                 ),
-                const SizedBox(height: 8),
-                WayraFloatingButton(
-                  icon: Icons.add_rounded,
-                  tooltip: 'Zoom in',
-                  onPressed: () => _mapController.move(
-                    _mapController.camera.center,
-                    (_mapController.camera.zoom + 1).clamp(AppConstants.minZoom, AppConstants.maxZoom),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                WayraFloatingButton(
-                  icon: Icons.remove_rounded,
-                  tooltip: 'Zoom out',
-                  onPressed: () => _mapController.move(
-                    _mapController.camera.center,
-                    (_mapController.camera.zoom - 1).clamp(AppConstants.minZoom, AppConstants.maxZoom),
-                  ),
-                ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 WayraFloatingButton(
                   icon: Icons.layers_rounded,
                   tooltip: 'Stile mappa',
@@ -213,6 +211,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ],
             ),
           ),
+
           Positioned(
             left: 0,
             right: 0,

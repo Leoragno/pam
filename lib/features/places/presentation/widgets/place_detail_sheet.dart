@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/config/providers.dart';
 import '../../../../core/l10n/app_strings.dart';
+import '../../../../core/widgets/glass_container.dart';
 import '../../../../services/navigation_service.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../favorites/presentation/providers/favorites_provider.dart';
@@ -28,108 +29,74 @@ class PlaceDetailSheet extends ConsumerWidget {
     final favoriteAsync = ref.watch(isFavoriteProvider(place.id));
     final opening = place.openingHours;
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOutCubic,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _HeaderImage(place: place),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        place.name,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: onClose,
-                      icon: const Icon(Icons.close_rounded),
-                      tooltip: 'Chiudi',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(place.category.icon, size: 16, color: AppColors.categoryColor(place.category.id)),
-                    const SizedBox(width: 6),
-                    Text(place.category.labelIt, style: Theme.of(context).textTheme.bodySmall),
-                    if (place.distanceLabel != null) ...[
-                      const SizedBox(width: 12),
-                      Icon(Icons.near_me_rounded, size: 14, color: Theme.of(context).hintColor),
-                      const SizedBox(width: 4),
-                      Text(place.distanceLabel!, style: Theme.of(context).textTheme.bodySmall),
-                    ],
-                  ],
-                ),
-                if (opening?.hasReliableStatus == true) ...[
-                  const SizedBox(height: 8),
-                  _StatusBadge(opening!.statusLabel, isOpen: opening.isOpenNow == true),
-                ],
-                const SizedBox(height: 12),
-                _InfoRow(Icons.location_on_outlined, place.displayAddress),
-                if (place.phone != null) _InfoRow(Icons.phone_outlined, place.phone!),
-                if (place.website != null) _InfoRow(Icons.language_rounded, place.website!),
-                if (opening?.raw != null && isExpanded)
-                  _InfoRow(Icons.schedule_rounded, opening!.raw!),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _HeaderSection(place: place, onClose: onClose),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (opening?.hasReliableStatus == true) ...[
+                _StatusBadge(opening!.statusLabel, isOpen: opening.isOpenNow == true),
                 const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => _showNavigationPicker(context, ref),
-                    icon: const Icon(Icons.directions_rounded),
-                    label: const Text(AppStrings.directions),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: favoriteAsync.when(
-                        data: (isFav) => OutlinedButton.icon(
-                          onPressed: () async {
-                            HapticFeedback.lightImpact();
-                            await ref.read(favoritesActionsProvider).toggle(place, isFav);
-                          },
-                          icon: Icon(isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded),
-                          label: Text(isFav ? AppStrings.removeFavorite : AppStrings.saveFavorite),
-                        ),
-                        loading: () => const OutlinedButton(onPressed: null, child: Text('...')),
-                        error: (error, stack) => OutlinedButton.icon(
-                          onPressed: () => ref.read(favoritesActionsProvider).toggle(place, false),
-                          icon: const Icon(Icons.favorite_border_rounded),
-                          label: const Text(AppStrings.saveFavorite),
-                        ),
+              ],
+              _InfoRow(Icons.location_on_rounded, place.displayAddress),
+              if (place.phone != null) _InfoRow(Icons.phone_rounded, place.phone!),
+              if (place.website != null) _InfoRow(Icons.language_rounded, place.website!),
+              if (opening?.raw != null && isExpanded)
+                _InfoRow(Icons.schedule_rounded, opening!.raw!),
+
+              const SizedBox(height: 24),
+
+              // Actions Grid
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: FilledButton.icon(
+                      onPressed: () => _showNavigationPicker(context, ref),
+                      icon: const Icon(Icons.directions_rounded),
+                      label: const Text(AppStrings.directions),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      onPressed: () {
-                        Share.share('${place.name}\n${place.displayAddress}');
-                      },
-                      icon: const Icon(Icons.share_rounded),
-                      tooltip: AppStrings.share,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: favoriteAsync.when(
+                      data: (isFav) => _ActionButton(
+                        icon: isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                        color: isFav ? AppColors.error : null,
+                        onTap: () async {
+                          HapticFeedback.lightImpact();
+                          await ref.read(favoritesActionsProvider).toggle(place, isFav);
+                        },
+                      ),
+                      loading: () => const _ActionButton(icon: Icons.favorite_border_rounded, onTap: null),
+                      error: (_, __) => _ActionButton(
+                        icon: Icons.favorite_border_rounded,
+                        onTap: () => ref.read(favoritesActionsProvider).toggle(place, false),
+                      ),
                     ),
-                    IconButton.filledTonal(
-                      onPressed: () => context.push('/report', extra: place),
-                      icon: const Icon(Icons.flag_outlined),
-                      tooltip: AppStrings.reportProblem,
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                  const SizedBox(width: 8),
+                  _ActionButton(
+                    icon: Icons.share_rounded,
+                    onTap: () {
+                      Share.share('${place.name}\n${place.displayAddress}');
+                    },
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -141,79 +108,191 @@ class PlaceDetailSheet extends ConsumerWidget {
     if (!context.mounted) return;
     showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(AppStrings.selectNavigation, style: Theme.of(ctx).textTheme.titleLarge),
-            ),
-            ListTile(
-              leading: const Icon(Icons.map_rounded),
-              title: const Text(AppStrings.googleMaps),
-              onTap: () {
-                Navigator.pop(ctx);
-                nav.openDirections(
-                  latitude: place.latitude,
-                  longitude: place.longitude,
-                  app: NavigationApp.googleMaps,
-                );
-              },
-            ),
-            if (hasWaze)
-              ListTile(
-                leading: const Icon(Icons.navigation_rounded),
-                title: const Text(AppStrings.waze),
+      builder: (ctx) => GlassContainer(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        padding: const EdgeInsets.only(top: 12, bottom: 32),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.bottom(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(ctx).colorScheme.onSurface.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(AppStrings.selectNavigation, style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+              ),
+              _NavOption(
+                icon: Icons.map_rounded,
+                title: AppStrings.googleMaps,
                 onTap: () {
                   Navigator.pop(ctx);
-                  nav.openDirections(
-                    latitude: place.latitude,
-                    longitude: place.longitude,
-                    app: NavigationApp.waze,
-                  );
+                  nav.openDirections(latitude: place.latitude, longitude: place.longitude, app: NavigationApp.googleMaps);
                 },
               ),
-            ListTile(
-              leading: const Icon(Icons.explore_rounded),
-              title: const Text(AppStrings.systemDefault),
-              onTap: () {
-                Navigator.pop(ctx);
-                nav.openDirections(
-                  latitude: place.latitude,
-                  longitude: place.longitude,
-                  app: NavigationApp.system,
-                );
-              },
-            ),
-          ],
+              if (hasWaze)
+                _NavOption(
+                  icon: Icons.navigation_rounded,
+                  title: AppStrings.waze,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    nav.openDirections(latitude: place.latitude, longitude: place.longitude, app: NavigationApp.waze);
+                  },
+                ),
+              _NavOption(
+                icon: Icons.explore_rounded,
+                title: AppStrings.systemDefault,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  nav.openDirections(latitude: place.latitude, longitude: place.longitude, app: NavigationApp.system);
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _HeaderImage extends StatelessWidget {
-  const _HeaderImage({required this.place});
+class _HeaderSection extends StatelessWidget {
+  const _HeaderSection({required this.place, required this.onClose});
   final Place place;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 120,
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [
-            AppColors.categoryColor(place.category.id),
-            AppColors.categoryColor(place.category.id).withValues(alpha: 0.6),
-          ],
+    return Stack(
+      children: [
+        Container(
+          height: 140,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                AppColors.categoryColor(place.category.id),
+                AppColors.categoryColor(place.category.id).withValues(alpha: 0.7),
+              ],
+            ),
+          ),
+          child: Center(
+            child: Icon(place.category.icon, size: 64, color: Colors.white.withValues(alpha: 0.9)),
+          ),
         ),
+        Positioned(
+          top: 12,
+          right: 12,
+          child: GlassContainer(
+            shape: BoxShape.circle,
+            opacity: 0.3,
+            child: IconButton(
+              onPressed: onClose,
+              icon: const Icon(Icons.close_rounded, color: Colors.white),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [
+                  Theme.of(context).colorScheme.surface,
+                  Theme.of(context).colorScheme.surface.withValues(alpha: 0),
+                ],
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  place.name,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Text(
+                      place.category.labelIt,
+                      style: TextStyle(
+                        color: AppColors.categoryColor(place.category.id),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                    if (place.distanceLabel != null) ...[
+                      const SizedBox(width: 8),
+                      Text('•', style: TextStyle(color: Theme.of(context).hintColor)),
+                      const SizedBox(width: 8),
+                      Text(place.distanceLabel!, style: Theme.of(context).textTheme.bodySmall),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({required this.icon, required this.onTap, this.color});
+  final IconData icon;
+  final VoidCallback? onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: GlassContainer(
+        height: 52,
+        borderRadius: BorderRadius.circular(14),
+        opacity: 0.1,
+        child: Icon(icon, color: color ?? Theme.of(context).colorScheme.onSurface),
       ),
-      child: Center(
-        child: Icon(place.category.icon, size: 56, color: Colors.white.withValues(alpha: 0.9)),
+    );
+  }
+}
+
+class _NavOption extends StatelessWidget {
+  const _NavOption({required this.icon, required this.title, required this.onTap});
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: AppColors.primary.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, color: AppColors.primary, size: 20),
       ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+      onTap: onTap,
     );
   }
 }
@@ -226,18 +305,41 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: (isOpen ? AppColors.success : AppColors.error).withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: (isOpen ? AppColors.success : AppColors.error).withValues(alpha: 0.3)),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: isOpen ? AppColors.success : AppColors.error,
-          fontWeight: FontWeight.w600,
-          fontSize: 12,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isOpen ? AppColors.success : AppColors.error,
+              boxShadow: [
+                BoxShadow(
+                  color: (isOpen ? AppColors.success : AppColors.error).withValues(alpha: 0.5),
+                  blurRadius: 4,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: TextStyle(
+              color: isOpen ? AppColors.success : AppColors.error,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              letterSpacing: 0.5,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -251,13 +353,20 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: Theme.of(context).hintColor),
-          const SizedBox(width: 10),
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, size: 16, color: Theme.of(context).hintColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.4))),
         ],
       ),
     );
