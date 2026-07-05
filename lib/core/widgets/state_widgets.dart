@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
+import 'glass_container.dart';
 
 class LoadingIndicator extends StatelessWidget {
   const LoadingIndicator({super.key, this.message});
@@ -112,20 +113,23 @@ class WayraFloatingButton extends StatelessWidget {
     return Semantics(
       label: semanticLabel ?? tooltip,
       button: true,
-      child: Material(
-        elevation: 3,
-        shadowColor: Colors.black26,
-        shape: const CircleBorder(),
-        color: Theme.of(context).colorScheme.surface,
+      child: GlassContainer(
+        shape: BoxShape.circle,
+        opacity: 0.7,
+        blur: 15,
         child: InkWell(
           onTap: () {
             onPressed();
           },
           customBorder: const CircleBorder(),
           child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Icon(icon, color: Theme.of(context).colorScheme.onSurface),
+            width: 52,
+            height: 52,
+            child: Icon(
+              icon,
+              color: Theme.of(context).colorScheme.primary,
+              size: 26,
+            ),
           ),
         ),
       ),

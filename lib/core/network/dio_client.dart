@@ -10,7 +10,10 @@ class DioClient {
       connectTimeout: Duration(seconds: config.networkTimeoutSeconds),
       receiveTimeout: Duration(seconds: config.networkTimeoutSeconds),
       sendTimeout: Duration(seconds: config.networkTimeoutSeconds),
-      headers: {'Accept': 'application/json'},
+      headers: {
+        'Accept': '*/*',
+        'User-Agent': config.nominatimUserAgent,
+      },
     );
     if (kDebugMode) {
       _dio.interceptors.add(LogInterceptor(

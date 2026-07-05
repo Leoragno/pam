@@ -64,10 +64,9 @@ class OverpassRemoteDataSource {
     try {
       final response = await _dioClient.dio.post(
         AppConfig.instance.overpassApiUrl,
-        data: query,
+        data: {'data': query}, // Overpass si aspetta 'data' come parametro form
         options: Options(
           contentType: 'application/x-www-form-urlencoded',
-          headers: {'Accept': 'application/json'},
         ),
         cancelToken: _cancelToken,
       );
