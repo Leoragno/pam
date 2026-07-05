@@ -2,6 +2,8 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Fallback in case of SSL issues with primary repos
+        maven { url = uri("https://plugins.gradle.org/m2/") }
     }
 }
 
