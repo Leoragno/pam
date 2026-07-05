@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../theme/app_colors.dart';
+import '../../../../core/widgets/glass_container.dart';
 
 class WayraSearchBar extends StatelessWidget {
   const WayraSearchBar({
@@ -20,11 +21,10 @@ class WayraSearchBar extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Material(
-              elevation: 4,
-              shadowColor: Colors.black12,
+            child: GlassContainer(
               borderRadius: BorderRadius.circular(28),
-              color: Theme.of(context).colorScheme.surface,
+              opacity: 0.7,
+              blur: 15,
               child: InkWell(
                 onTap: onTap,
                 borderRadius: BorderRadius.circular(28),
@@ -32,13 +32,14 @@ class WayraSearchBar extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                   child: Row(
                     children: [
-                      Icon(Icons.search_rounded, color: AppColors.textSecondaryLight),
+                      const Icon(Icons.search_rounded, color: AppColors.primary),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           AppStrings.searchPlaceholder,
                           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                color: AppColors.textSecondaryLight,
+                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                fontWeight: FontWeight.w500,
                               ),
                         ),
                       ),
@@ -52,17 +53,17 @@ class WayraSearchBar extends StatelessWidget {
           Semantics(
             label: AppStrings.profile,
             button: true,
-            child: Material(
-              elevation: 4,
-              shape: const CircleBorder(),
-              color: Theme.of(context).colorScheme.surface,
+            child: GlassContainer(
+              shape: BoxShape.circle,
+              opacity: 0.7,
+              blur: 15,
               child: InkWell(
                 onTap: onProfileTap ?? () => context.push('/profile'),
                 customBorder: const CircleBorder(),
                 child: const SizedBox(
                   width: 48,
                   height: 48,
-                  child: Icon(Icons.person_rounded),
+                  child: Icon(Icons.person_rounded, color: AppColors.primary),
                 ),
               ),
             ),
